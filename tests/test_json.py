@@ -130,6 +130,74 @@ def test_jsonify_arrays(app, client):
         assert flask.json.loads(rv.data) == a_list
 
 
+def test_automatic_list_jsonification(app, client):
+    """Test that lists are automatically JSONified when returned from view functions."""
+    
+    @app.route("/simple_list")
+    def return_simple_list():
+        return [1, 2, 3]
+    
+    @app.route("/empty_list")
+    def return_empty_list():
+        return []
+    
+    @app.route("/mixed_list")
+    def return_mixed_list():
+        return ["hello", 42, {"nested": True}, [1, 2, 3]]
+    
+    @app.route("/list_with_none")
+    def return_list_with_none():
+        return [None, "test", 123]
+    
+    # Test simple list
+    rv = client.get("/simple_list")
+    assert rv.status_code == 200
+    assert rv.mimetype == "application/json"
+    assert flask.json.loads(rv.data) == [1, 2, 3]
+    
+    # Test empty list
+    rv = client.get("/empty_list")
+    assert rv.status_code == 200
+    assert rv.mimetype == "application/json"
+    assert flask.json.loads(rv.data) == []
+    
+    # Test mixed list
+    rv = client.get("/mixed_list")
+    assert rv.status_code == 200
+    assert rv.mimetype == "application/json"
+    assert flask.json.loads(rv.data) == ["hello", 42, {"nested": True}, [1, 2, 3]]
+    
+    # Test list with None values
+    rv = client.get("/list_with_none")
+    assert rv.status_code == 200
+    assert rv.mimetype == "application/json"
+    assert flask.json.loads(rv.data) == [None, "test", 123]
+
+
+def test_automatic_dict_jsonification_still_works(app, client):
+    """Test that dictionaries still work with automatic JSONification."""
+    
+    @app.route("/simple_dict")
+    def return_simple_dict():
+        return {"message": "Hello", "numbers": [1, 2, 3]}
+    
+    @app.route("/empty_dict")
+    def return_empty_dict():
+        return {}
+    
+    # Test simple dict
+    rv = client.get("/simple_dict")
+    assert rv.status_code == 200
+    assert rv.mimetype == "application/json"
+    assert flask.json.loads(rv.data) == {"message": "Hello", "numbers": [1, 2, 3]}
+    
+    # Test empty dict
+    rv = client.get("/empty_dict")
+    assert rv.status_code == 200
+    assert rv.mimetype == "application/json"
+    assert flask.json.loads(rv.data) == {}
+
+
 @pytest.mark.parametrize(
     "value", [datetime.datetime(1973, 3, 11, 6, 30, 45), datetime.date(1975, 1, 5)]
 )
